@@ -15,7 +15,7 @@ import { Calibrator, CALIB_STEPS } from './cv/calibration.js';
 import { CompensationMonitor, poseFeatures, compMessage, COMP_TYPES } from './cv/compensation.js';
 import { AdaptiveCoach } from './ai/adaptive.js';
 import { drawSkeleton, drawVirtualHand, text } from './ui/draw.js';
-import { sound, say } from './ui/sound.js';
+import { sound, say, clipFor } from './ui/sound.js';
 import { renderResults } from './ui/results.js';
 import { CatchGame } from './games/catch.js';
 import { TeaGame } from './games/tea.js';
@@ -151,13 +151,13 @@ function hideScreens() {
 }
 
 let toastTimer = 0;
-function toast(msg, ms = 3200) {
+function toast(msg, ms = 3200, voiceKey = null) {
   const el = $('coachToast');
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), ms);
-  if (settings.voice) say(msg);
+  if (settings.voice) say(msg, { key: voiceKey });
 }
 
 // ---------------------------------------------------------------- language
@@ -421,7 +421,7 @@ function updateFaceCalibration(dt) {
   addEntry({ kind: 'calib', track: 'face', smileSym: cal.smileSym });
   $('calib').hidden = true;
   sound.good();
-  toast(t('fcalib.done', { sym: fmt(cal.smileSym) }), 4500);
+  toast(t('fcalib.done', { sym: fmt(cal.smileSym) }), 4500, 'fcalib.done');
   cal.warnings.forEach((w, i) => setTimeout(() => toast(t(w), 4000), 4600 * (i + 1)));
   openMenu();
 }
@@ -451,7 +451,7 @@ function updateCalibration(dt) {
   addEntry({ kind: 'calib', track: 'hand', rom: cal.romPercent });
   $('calib').hidden = true;
   sound.good();
-  toast(t('calib.done', { rom: fmt(cal.romPercent) }), 4500);
+  toast(t('calib.done', { rom: fmt(cal.romPercent) }), 4500, 'calib.done');
   cal.warnings.forEach((w, i) => setTimeout(() => toast(t(w), 4000), 4600 * (i + 1)));
   openMenu();
 }
@@ -514,7 +514,7 @@ function startGame(meta) {
   mode = 'game';
   $('hud').hidden = false;
   $('hudTitle').textContent = t(`ex.${meta.id}.t`);
-  toast(`${t(`ex.${meta.id}.t`)}: ${t(`ex.${meta.id}.s`)}`);
+  toast(`${t(`ex.${meta.id}.t`)}: ${t(`ex.${meta.id}.s`)}`, 3200, `start.${meta.id}`);
 }
 
 function endGame(early = false) {
@@ -834,6 +834,7 @@ requestAnimationFrame(frame);
 // `rehaby.step(n)` advances the loop manually (automated testing when rAF is throttled).
 let fakeNow = 0;
 window.rehaby = {
+  clipFor,
   app, settings, session, tracker, faceTracker, comp, coaches, vision, sim,
   get game() { return game; },
   get mode() { return mode; },

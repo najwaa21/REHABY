@@ -1,4 +1,4 @@
-// Tiny WebAudio sound effects + Arabic voice prompts (speechSynthesis).
+// Tiny WebAudio sound effects + voice prompts (Egyptian-Arabic clips, else speechSynthesis).
 
 let ac = null;
 const ctx = () => (ac ||= new (window.AudioContext || window.webkitAudioContext)());
@@ -54,18 +54,64 @@ if ('speechSynthesis' in window) {
   speechSynthesis.onvoiceschanged = pickVoice;
 }
 
+// Pre-recorded Egyptian-Arabic clips (tools/gen_voice_ar.py, Edge neural TTS,
+// ar-EG-SalmaNeural). Matched by the exact text the app says, or by key for
+// sentences that contain a live number. Anything without a clip (or English)
+// falls back to the browser's speechSynthesis.
+const CLIP_DIR = 'assets/voice/ar/';
+const clips = { byKey: null, byText: new Map(), cache: new Map() };
+fetch(CLIP_DIR + 'manifest.json')
+  .then((r) => (r.ok ? r.json() : null))
+  .then((m) => {
+    if (!m) return;
+    clips.byKey = {};
+    for (const [k, v] of Object.entries(m.clips)) {
+      clips.byKey[k] = v.file;
+      if (v.match) clips.byText.set(v.match, k);
+    }
+  })
+  .catch(() => {});
+let current = null;
+
+function playClip(key) {
+  let a = clips.cache.get(key);
+  if (!a) {
+    a = new Audio(CLIP_DIR + clips.byKey[key]);
+    a.preload = 'auto';
+    clips.cache.set(key, a);
+  }
+  if (current && current !== a) current.pause();
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  a.currentTime = 0;
+  current = a;
+  a.play().catch(() => {});
+  return true;
+}
+
+/** Which clip (if any) would be used for this text/key in the current language. */
+export function clipFor(text, key = null) {
+  if (getLang() !== 'ar' || !clips.byKey) return null;
+  if (key && clips.byKey[key]) return key;
+  return clips.byText.get(text) || null;
+}
+
 let lastSaid = '';
 let lastAt = 0;
-export function say(text, { force = false } = {}) {
-  if (sound.muted || !('speechSynthesis' in window)) return;
+export function say(text, { force = false, key = null } = {}) {
+  if (sound.muted) return;
+  const now = performance.now();
+  const id = key || text;
+  if (!force && id === lastSaid && now - lastAt < 6000) return;
+  lastSaid = id;
+  lastAt = now;
+  const clip = clipFor(text, key);
+  if (clip) return playClip(clip);
+  if (!('speechSynthesis' in window)) return;
   const voice = voiceFor(getLang());
   if (!voice) return;
-  const now = performance.now();
-  if (!force && text === lastSaid && now - lastAt < 6000) return;
-  lastSaid = text;
-  lastAt = now;
+  current?.pause();
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/[\u{1F000}-\u{1FAFF}☀-➿]/gu, ''));
+  const u = new SpeechSynthesisUtterance(text);
   u.voice = voice;
   u.lang = voice.lang;
   u.rate = 0.9;

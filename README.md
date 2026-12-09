@@ -128,3 +128,16 @@ Fonts:
 - Nunito for Latin text
 - Baloo Bhaijaan 2 for Arabic headings
 - Cairo for Arabic body text
+
+## Egyptian Arabic voice (`assets/voice/ar/`)
+All 52 sentences the voice coach can say in Arabic are pre-recorded with **ElevenLabs** (`eleven_v4`), using the Egyptian voice Ghozlan. These cover calibration steps, exercise starts, face cues, AI-coach messages and posture warnings. The text sent to ElevenLabs has Egyptian diacritics (tashkeel) for correct pronunciation; it is kept in `tools/voice_ar_tts.json` and in each clip's `tts` field in `manifest.json`.
+
+The texts are read straight from `js/i18n.js`, so the audio always matches the screen. `js/ui/sound.js` plays the matching clip. English, or anything without a clip, falls back to the browser's built-in voice.
+
+The older free Edge neural TTS pipeline (`ar-EG-SalmaNeural`) is still available. Note it rewrites `manifest.json` without the `tts` field. To regenerate with it after changing a sentence:
+```
+pip install edge-tts
+python tools/gen_voice_ar.py            # only missing clips
+python tools/gen_voice_ar.py --force    # everything (e.g. after editing texts)
+python tools/gen_voice_ar.py --voice ar-EG-ShakirNeural --force   # male voice
+```
