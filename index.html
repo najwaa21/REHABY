@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#faf7fb" />
+  <title>Rehaby</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="apple-touch-icon" href="assets/logo-mark.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&family=Cairo:wght@400;600;700;800&family=Nunito:wght@400;600;700;800;900&display=swap" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <link rel="preload" as="image" href="assets/logo-full.png" />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin />
+</head>
+<body>
+  <div class="bg-orbs" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <header id="topbar">
+    <button class="brand" id="btnBrand" data-i18n-aria="nav.home"><img class="brand-mark" src="assets/logo-mark.png" alt="" /><b data-i18n="app.name">Rehaby</b></button>
+    <div class="demo-pill" data-i18n="demo.bar"></div>
+    <button id="btnLang" class="lang-btn" aria-label="Switch language"><span class="ic-wrap" data-icon="globe"></span><b data-i18n="lang.switch"></b></button>
+  </header>
+
+  <!-- Camera stage: video → 3D layer → 2D HUD canvas -->
+  <div id="stage" hidden>
+    <video id="video" playsinline muted></video>
+    <canvas id="gl"></canvas>
+    <canvas id="canvas"></canvas>
+
+    <div id="hud" hidden>
+      <div class="hud-top">
+        <div class="pill" id="hudTitle">—</div>
+        <div class="pill score"><span class="ic-wrap" data-icon="star"></span><b id="hudScore">0</b></div>
+        <div class="pill timer"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" /><circle id="timerArc" cx="18" cy="18" r="15" /></svg><b id="hudTime">60</b></div>
+        <button class="pill btn-ghost" id="btnQuit" data-i18n="hud.quit"></button>
+      </div>
+      <div class="hud-levels">
+        <div><span data-i18n="hud.level"></span><div class="meter"><i id="mLevel"></i></div></div>
+        <div><span data-i18n="hud.demand"></span><div class="meter"><i id="mDemand"></i></div><b id="tDemand"></b></div>
+      </div>
+    </div>
+
+    <div id="coachToast" class="toast" role="status" aria-live="polite"></div>
+    <div id="compWarn" class="warn" hidden role="alert"></div>
+
+    <div id="calib" hidden>
+      <div class="calib-card glass-card">
+        <div class="calib-step" id="calibStep"></div>
+        <h2 id="calibText"></h2>
+        <p id="calibSub"></p>
+        <div class="dots" id="calibDots"></div>
+        <div class="bar"><i id="calibBar"></i></div>
+        <small id="calibNote"></small>
+      </div>
+    </div>
+
+    <aside id="sensors" class="collapsed">
+      <button id="btnSensors" class="sensors-toggle" data-i18n="sensors.title" data-icon="eye"></button>
+      <div class="sensors-body glass-card">
+        <div class="row"><span data-i18n="sensors.open"></span><div class="gauge"><i id="gOpen"></i><em id="gOpenOn"></em><em id="gOpenOff" class="off"></em></div></div>
+        <div class="row"><span data-i18n="sensors.pinch"></span><div class="gauge"><i id="gPinch"></i><em id="gPinchOn"></em></div></div>
+        <div class="row"><span data-i18n="sensors.roll"></span><b id="gRoll">0°</b></div>
+        <div class="row"><span data-i18n="sensors.fingers"></span><div class="fingers" id="gFingers"><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div class="row"><span data-i18n="sensors.posture"></span><b id="gPose">—</b></div>
+        <div class="row small"><span id="gFps">—</span><span id="gSrc"></span></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- HOME -->
+  <section class="screen active" id="scr-home">
+    <div class="home">
+      <header class="home-hero">
+        <h1 class="home-logo"><img src="assets/logo-full.png" alt="Rehaby — ريهابي · AI Rehabilitation Platform" width="1230" height="510" /></h1>
+        <p class="lead" data-i18n-html="home.lead"></p>
+      </header>
+
+      <p class="home-ask" data-i18n="home.ask"></p>
+      <div class="tracks">
+        <button class="track-card hand tilt" id="btnHand">
+          <span class="track-ico" data-icon="hand"></span>
+          <span class="track-body">
+            <b data-i18n="home.hand"></b>
+            <span data-i18n="home.hand.d"></span>
+            <span class="track-chips" aria-hidden="true" data-sprites="apple,flatbread,grapes,teaGlass,key,banknote"></span>
+          </span>
+          <span class="track-go"><span data-i18n="home.start"></span><span class="ic-wrap flip" data-icon="arrow"></span></span>
+        </button>
+        <button class="track-card face tilt" id="btnFace">
+          <span class="track-ico" data-icon="smile"></span>
+          <span class="track-body">
+            <b data-i18n="home.face"></b>
+            <span data-i18n="home.face.d"></span>
+            <span class="track-chips" aria-hidden="true" data-sprites="faceSmile,faceBrow,faceEyes,faceKiss,faceOpen,facePuff"></span>
+          </span>
+          <span class="track-go"><span data-i18n="home.start"></span><span class="ic-wrap flip" data-icon="arrow"></span></span>
+        </button>
+      </div>
+
+      <button class="today-card" id="btnProgress">
+        <span class="goal-ring" id="homeRing" aria-hidden="true"></span>
+        <span class="today-text"><b id="homeToday"></b><span id="homeStreak"></span></span>
+        <span class="today-go"><span data-i18n="home.progress"></span><span class="ic-wrap flip" data-icon="arrow"></span></span>
+      </button>
+
+      <ul class="features">
+        <li><b data-i18n="feat.cv.t" data-icon="eye"></b><span data-i18n="feat.cv.d"></span></li>
+        <li><b data-i18n="feat.ai.t" data-icon="brain"></b><span data-i18n="feat.ai.d"></span></li>
+        <li><b data-i18n="feat.mirror.t" data-icon="mirror"></b><span data-i18n="feat.mirror.d"></span></li>
+        <li><b data-i18n="feat.private.t" data-icon="lock"></b><span data-i18n="feat.private.d"></span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- SETUP -->
+  <section class="screen" id="scr-setup">
+    <div class="card glass-card">
+      <span class="kicker" id="setupKicker"></span>
+      <h2 data-i18n="setup.title"></h2>
+      <div class="field">
+        <label id="setupSideLabel"></label>
+        <div class="seg" id="segSide">
+          <button data-v="right" class="on" data-i18n="side.right"></button>
+          <button data-v="left" data-i18n="side.left"></button>
+        </div>
+      </div>
+      <label class="check hand-only">
+        <input type="checkbox" id="optMirror" />
+        <span><b data-i18n="setup.mirror.t" data-icon="mirror"></b><em data-i18n="setup.mirror.d"></em></span>
+      </label>
+      <label class="check hand-only">
+        <input type="checkbox" id="optComp" checked />
+        <span><b data-i18n="setup.comp.t" data-icon="body"></b><em data-i18n="setup.comp.d"></em></span>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="optVoice" checked />
+        <span><b data-i18n="setup.voice" data-icon="volume"></b></span>
+      </label>
+      <p class="hint face-only" data-i18n="setup.faceTip" data-icon="info"></p>
+      <p class="privacy" data-i18n="privacy.device" data-icon="lock"></p>
+      <div class="cta">
+        <button class="btn primary" id="btnStartCam" data-i18n="btn.startCam" data-icon="camera"></button>
+        <button class="btn" id="btnBack1" data-i18n="btn.back" data-icon="back"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOADING -->
+  <section class="screen" id="scr-loading">
+    <div class="card glass-card center">
+      <div class="loader3d"><i></i><i></i><i></i></div>
+      <h2 id="loadingText"></h2>
+      <p class="privacy" data-i18n="privacy.short" data-icon="lock"></p>
+    </div>
+  </section>
+
+  <!-- NO CAMERA -->
+  <section class="screen" id="scr-nocam">
+    <div class="card glass-card center">
+      <div class="logo-ic" data-icon="camera"></div>
+      <h2 data-i18n="nocam.title"></h2>
+      <p id="nocamReason" class="lead"></p>
+      <p class="privacy" data-i18n="nocam.privacy" data-icon="lock"></p>
+      <div class="cta">
+        <button class="btn primary" id="btnRetryCam" data-i18n="btn.retry" data-icon="refresh"></button>
+        <button class="btn" id="btnMouse" data-i18n="btn.mouse" data-icon="mouse"></button>
+      </div>
+      <p class="hint" data-i18n="nocam.hint"></p>
+    </div>
+  </section>
+
+  <!-- MENU -->
+  <section class="screen glass" id="scr-menu">
+    <div class="card glass-card wide">
+      <div class="menu-head">
+        <div>
+          <h2 id="menuTitle"></h2>
+          <p id="calibSummary" class="muted"></p>
+        </div>
+        <div class="menu-tools">
+          <button class="btn small" id="btnMenuHome" data-i18n="nav.homeBtn" data-icon="home"></button>
+          <button class="btn small" id="btnRecalib" data-i18n="menu.recalib" data-icon="target"></button>
+          <button class="btn small hand-only" id="btnMirrorToggle"><span class="ic-wrap" data-icon="mirror"></span><span data-i18n="menu.mirror"></span> <b id="mirrorState"></b></button>
+          <button class="btn small" id="btnSwitchTrack"></button>
+          <button class="btn small" id="btnMenuProgress" data-i18n="home.progress" data-icon="chart"></button>
+        </div>
+      </div>
+      <div class="grid" id="exGrid"></div>
+      <div id="sessionStrip" class="muted"></div>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section class="screen glass" id="scr-results">
+    <div class="card glass-card wide">
+      <h2 id="resTitle"></h2>
+      <div class="stats" id="resStats"></div>
+      <div class="res-cols">
+        <div class="panel">
+          <h3 data-i18n="res.chartTitle" data-icon="activity"></h3>
+          <canvas id="resChart" width="560" height="220"></canvas>
+          <div class="legend"><span class="l1" data-i18n="legend.level"></span><span class="l2" data-i18n="legend.demand"></span><span class="l3" data-i18n="legend.ok"></span><span class="l4" data-i18n="legend.fail"></span></div>
+        </div>
+        <div class="panel">
+          <h3 data-i18n="res.summaryTitle" data-icon="list"></h3>
+          <ul id="resSummary" class="summary"></ul>
+        </div>
+      </div>
+      <div class="cta">
+        <button class="btn primary" id="btnAgain" data-i18n="res.again" data-icon="refresh"></button>
+        <button class="btn" id="btnToMenu" data-i18n="res.menu" data-icon="list"></button>
+        <button class="btn" id="btnResProgress" data-i18n="home.progress" data-icon="chart"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MY PROGRESS (saved on this device only) -->
+  <section class="screen glass" id="scr-progress">
+    <div class="card glass-card wide">
+      <div class="menu-head">
+        <div>
+          <h2 data-i18n="prog.title"></h2>
+          <p class="muted" data-i18n="prog.privacy" data-icon="lock"></p>
+        </div>
+        <div class="menu-tools">
+          <button class="btn small" id="btnProgBack" data-i18n="btn.back" data-icon="back"></button>
+        </div>
+      </div>
+      <div class="sample-note" id="progSample" hidden data-i18n="prog.sampleNote" data-icon="flask"></div>
+      <div id="progEmpty" class="center prog-empty" hidden>
+        <div class="logo-ic" data-icon="trend"></div>
+        <p class="lead" data-i18n="prog.empty"></p>
+      </div>
+      <div id="progBody">
+        <div class="prog-top">
+          <div class="goal" id="progGoal"><div class="goal-ring"></div><div><b id="progGoalText"></b><span id="progGoalSub"></span></div></div>
+          <div class="stats" id="progStats"></div>
+        </div>
+        <div class="res-cols">
+          <div class="panel">
+            <h3 data-i18n="prog.daysTitle" data-icon="calendar"></h3>
+            <canvas id="progDays" class="prog-chart"></canvas>
+            <div class="legend"><span class="l2" data-i18n="track.hand"></span><span class="lp" data-i18n="track.face"></span></div>
+          </div>
+          <div class="panel">
+            <h3 data-i18n="prog.trendTitle" data-icon="trend"></h3>
+            <canvas id="progTrend" class="prog-chart"></canvas>
+            <div class="legend"><span class="l2" data-i18n="prog.handRom"></span><span class="lp" data-i18n="prog.faceSym"></span></div>
+            <p class="muted small-note" id="progTrendNote"></p>
+          </div>
+        </div>
+        <h3 class="mt" data-i18n="prog.perEx"></h3>
+        <ul class="prog-list" id="progList"></ul>
+      </div>
+      <div class="cta">
+        <button class="btn primary" id="btnProgSample" data-i18n="prog.sample" data-icon="flask"></button>
+        <button class="btn danger" id="btnProgClear" data-i18n="prog.clear" data-icon="trash"></button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
