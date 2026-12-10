@@ -33,7 +33,7 @@ export function renderResults(run, session, cal) {
     stat(t('stat.time'), avgRt != null ? `${avgRt.toFixed(1)} ${t('stat.sec')}` : '—', 'clock'),
     stat(t('stat.demand'), `${fmt(run.finalDemand * 100)}%`, 'gauge'),
     run.records.rollMax > 1 ? stat(t('stat.roll'), `${fmt(run.records.rollMax)}°`, 'refresh') : '',
-    stat(t('stat.warns'), fmt(run.compEvents), 'body'),
+    run.compActive ? stat(t('stat.warns'), fmt(run.compEvents), 'body') : '',
     run.extra?.total != null ? stat(t('stat.money'), t('money.total', { n: fmt(run.extra.total) }), 'coins') : '',
     run.symmetry != null ? stat(t('stat.sym'), `${fmt(run.symmetry)}%`, 'scale') : '',
   ].join('');

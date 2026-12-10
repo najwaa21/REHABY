@@ -46,7 +46,7 @@ HAND_EXERCISES.forEach((e) => (e.track = 'hand'));
 const exercises = () => (settings.track === 'face' ? FACE_EXERCISES : HAND_EXERCISES);
 
 // ---------------------------------------------------------------- state
-const settings = { track: 'hand', side: 'right', mirror: false, comp: true, voice: true };
+const settings = { track: 'hand', side: 'right', mirror: false, comp: false, voice: true }; // comp: body-posture warnings (shoulder/lean) — removed
 const video = $('video');
 const canvas = $('canvas');
 const ctx = canvas.getContext('2d');
@@ -234,7 +234,7 @@ $('btnToMenu').onclick = openMenu;
 
 function readSettings() {
   settings.mirror = settings.track !== 'face' && $('optMirror').checked;
-  settings.comp = $('optComp').checked;
+  settings.comp = false; // posture / shoulder warnings are turned off
   settings.voice = $('optVoice').checked;
   sound.muted = !settings.voice;
 }
@@ -282,7 +282,7 @@ async function startCamera() {
   beginCalibration();
 }
 
-const wantModels = () => (settings.track === 'face' ? { face: true } : { hand: true, pose: true });
+const wantModels = () => (settings.track === 'face' ? { face: true } : { hand: true });
 function updateSrcLabel() {
   const h = vision.has;
   $('gSrc').textContent = `${vision.mode === 'worker' ? 'Worker' : 'Main'} · ${[h.hand && 'Hands', h.pose && 'Pose', h.face && 'Face'].filter(Boolean).join('+')}`;
